@@ -1,0 +1,26 @@
+
+╔══════════════════════════════════════════════════════════════════════╗
+║   BIG DATA SECURITY PIPELINE — FINAL REPORT                         ║
+║   HITK — Department of Computer Science and Business Systems         ║
+╠══════════════════════════════════════════════════════════════════════╣
+║   APACHE SPARK — BIG DATA PROCESSING                                 ║
+║   Total Records Loaded:         100,000                      ║
+║   Columns:                           16                      ║
+║   Critical Records:              25,003                      ║
+║   High Risk Records:             29,955                      ║
+║   Records Requiring Encrypt:     69,820                      ║
+╠══════════════════════════════════════════════════════════════════════╣
+║   AES-256-CBC + LOA ENCRYPTION                                       ║
+║   Algorithm:    AES-256-CBC-LOA (Sabonchi 2025)                      ║
+║   LOA Score:    -0.013438                               ║
+║   SHA-256:      3e8bedf18abd023e61f346197792c2f1...  ║
+║   Enc Time:         1195 ms                          ║
+╠══════════════════════════════════════════════════════════════════════╣
+║   SECURITY COMPLIANCE                                                ║
+║   ✅ Apache Spark for Big Data processing                            ║
+║   ✅ AES-256-CBC encryption (NIST approved)                          ║
+║   ✅ LOA-optimized key selection (Sabonchi 2025)                     ║
+║   ✅ SHA-256 data integrity verification                              ║
+║   ✅ Tamper detection working                                         ║
+║   ✅ Role-Based Access Control enforced                               ║
+╚══════════════════════════════════════════════════════════════════════╝

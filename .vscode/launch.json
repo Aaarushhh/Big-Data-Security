@@ -1,0 +1,25 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Run Flask App",
+      "type": "python",
+      "request": "launch",
+      "program": "${workspaceFolder}/app.py",
+      "env": {
+        "FLASK_ENV": "development",
+        "FLASK_DEBUG": "1"
+      },
+      "console": "integratedTerminal",
+      "justMyCode": true
+    },
+    {
+      "name": "Run Kaggle Dataset Test",
+      "type": "python",
+      "request": "launch",
+      "program": "${workspaceFolder}/kaggle_test.py",
+      "console": "integratedTerminal",
+      "justMyCode": true
+    }
+  ]
+}

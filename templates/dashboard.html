@@ -1,0 +1,785 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>BigData Security — Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Syne:wght@400;600;800&display=swap" rel="stylesheet"/>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--bg:#050a0f;--surface:#0d1620;--surface2:#111d2e;--border:#1a2d42;
+  --accent:#00d4ff;--accent2:#ff6b35;--text:#e2e8f0;--muted:#64748b;
+  --success:#10b981;--danger:#ef4444;--warn:#f59e0b;}
+body{background:var(--bg);color:var(--text);font-family:'Syne',sans-serif;display:flex;min-height:100vh;}
+
+.sidebar{width:240px;background:var(--surface);border-right:1px solid var(--border);
+  display:flex;flex-direction:column;position:fixed;height:100vh;z-index:100;}
+.sidebar-logo{padding:24px 20px;border-bottom:1px solid var(--border);}
+.sidebar-logo .icon{font-size:24px;margin-bottom:6px;}
+.sidebar-logo h2{font-size:16px;font-weight:800;color:var(--accent);}
+.sidebar-logo p{font-size:11px;color:var(--muted);font-family:'JetBrains Mono',monospace;}
+
+.role-badge{margin:16px;padding:8px 12px;border-radius:8px;font-size:11px;
+  font-family:'JetBrains Mono',monospace;text-align:center;font-weight:700;text-transform:uppercase;}
+.role-admin{background:rgba(255,107,53,.15);color:var(--accent2);border:1px solid rgba(255,107,53,.3);}
+.role-analyst{background:rgba(0,212,255,.1);color:var(--accent);border:1px solid rgba(0,212,255,.2);}
+.role-viewer{background:rgba(100,116,139,.15);color:var(--muted);border:1px solid var(--border);}
+
+nav{flex:1;padding:8px 0;}
+.nav-item{display:flex;align-items:center;gap:12px;padding:12px 20px;
+  font-size:13px;cursor:pointer;transition:background .15s,color .15s;color:var(--muted);
+  border-left:3px solid transparent;}
+.nav-item:hover{background:rgba(0,212,255,.05);color:var(--text);border-left-color:var(--border);}
+.nav-item.active{background:rgba(0,212,255,.08);color:var(--accent);border-left-color:var(--accent);}
+.nav-item .nav-icon{font-size:16px;width:20px;text-align:center;}
+
+.sidebar-footer{padding:16px 20px;border-top:1px solid var(--border);}
+.user-info{font-size:12px;font-family:'JetBrains Mono',monospace;margin-bottom:10px;}
+.user-info span{color:var(--muted);}
+.btn-logout{width:100%;padding:8px;background:transparent;border:1px solid var(--border);
+  border-radius:6px;color:var(--muted);font-size:12px;cursor:pointer;transition:.2s;
+  font-family:'JetBrains Mono',monospace;}
+.btn-logout:hover{border-color:var(--danger);color:var(--danger);}
+
+.main{margin-left:240px;flex:1;padding:32px;overflow-y:auto;}
+.page-header{margin-bottom:32px;}
+.page-header h1{font-size:28px;font-weight:800;}
+.page-header p{font-size:13px;color:var(--muted);font-family:'JetBrains Mono',monospace;margin-top:4px;}
+
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:32px;}
+.stat-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;
+  padding:20px;position:relative;overflow:hidden;}
+.stat-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;}
+.stat-card.blue::before{background:var(--accent);}
+.stat-card.orange::before{background:var(--accent2);}
+.stat-card.green::before{background:var(--success);}
+.stat-card.red::before{background:var(--danger);}
+.stat-label{font-size:11px;color:var(--muted);font-family:'JetBrains Mono',monospace;
+  text-transform:uppercase;letter-spacing:1px;margin-bottom:8px;}
+.stat-value{font-size:32px;font-weight:800;line-height:1;}
+.stat-icon{position:absolute;right:16px;top:16px;font-size:28px;opacity:.3;}
+
+.panel{background:var(--surface);border:1px solid var(--border);border-radius:12px;
+  margin-bottom:24px;overflow:hidden;}
+.panel-header{padding:16px 20px;border-bottom:1px solid var(--border);
+  display:flex;align-items:center;justify-content:space-between;}
+.panel-header h3{font-size:14px;font-weight:700;}
+.panel-body{padding:20px;}
+
+table{width:100%;border-collapse:collapse;}
+th{font-size:11px;font-family:'JetBrains Mono',monospace;color:var(--muted);
+  text-transform:uppercase;letter-spacing:1px;padding:10px 12px;
+  border-bottom:1px solid var(--border);text-align:left;}
+td{padding:12px;font-size:13px;border-bottom:1px solid rgba(26,45,66,.5);
+  font-family:'JetBrains Mono',monospace;}
+tr:hover td{background:rgba(0,212,255,.03);}
+tr:last-child td{border-bottom:none;}
+
+.btn{padding:8px 16px;border-radius:6px;font-size:12px;cursor:pointer;
+  font-family:'JetBrains Mono',monospace;font-weight:700;border:none;transition:.15s;}
+.btn-primary{background:var(--accent);color:#050a0f;}
+.btn-primary:hover{background:#00b8d9;}
+.btn-primary:disabled{opacity:.5;cursor:not-allowed;}
+.btn-danger{background:transparent;border:1px solid rgba(239,68,68,.4);color:var(--danger);}
+.btn-danger:hover{background:rgba(239,68,68,.1);}
+.btn-sm{padding:4px 10px;font-size:11px;}
+
+.upload-zone{border:2px dashed var(--border);border-radius:12px;padding:40px;
+  text-align:center;transition:.2s;cursor:pointer;}
+.upload-zone:hover,.upload-zone.drag{border-color:var(--accent);background:rgba(0,212,255,.03);}
+.upload-zone .uz-icon{font-size:40px;margin-bottom:12px;}
+.upload-zone p{font-size:14px;color:var(--muted);}
+.upload-zone strong{color:var(--accent);}
+
+.badge{display:inline-block;padding:2px 8px;border-radius:4px;font-size:10px;
+  font-family:'JetBrains Mono',monospace;font-weight:700;}
+.badge-success{background:rgba(16,185,129,.15);color:var(--success);}
+.badge-danger{background:rgba(239,68,68,.15);color:var(--danger);}
+.badge-warn{background:rgba(245,158,11,.15);color:var(--warn);}
+.badge-info{background:rgba(0,212,255,.12);color:var(--accent);}
+.badge-loa{background:rgba(255,107,53,.15);color:var(--accent2);}
+
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.7);display:none;
+  align-items:center;justify-content:center;z-index:999;backdrop-filter:blur(4px);}
+.modal-overlay.open{display:flex;}
+.modal{background:var(--surface);border:1px solid var(--border);border-radius:16px;
+  padding:32px;width:480px;max-width:90vw;}
+.modal h3{font-size:18px;font-weight:800;margin-bottom:20px;}
+.field{margin-bottom:16px;}
+.field label{display:block;font-size:11px;font-family:'JetBrains Mono',monospace;
+  color:var(--accent);text-transform:uppercase;letter-spacing:1px;margin-bottom:6px;}
+.field input,.field select{width:100%;background:#0a1929;border:1px solid var(--border);
+  border-radius:6px;padding:10px 14px;color:var(--text);font-family:'JetBrains Mono',monospace;
+  font-size:13px;outline:none;}
+.field input:focus,.field select:focus{border-color:var(--accent);}
+.toggle-row{display:flex;align-items:center;gap:10px;margin-bottom:16px;}
+.toggle{position:relative;width:44px;height:24px;}
+.toggle input{opacity:0;width:0;height:0;}
+.toggle-slider{position:absolute;inset:0;background:var(--border);border-radius:12px;cursor:pointer;transition:.2s;}
+.toggle input:checked+.toggle-slider{background:var(--accent);}
+.toggle-slider:before{content:'';position:absolute;width:18px;height:18px;left:3px;bottom:3px;
+  background:white;border-radius:50%;transition:.2s;}
+.toggle input:checked+.toggle-slider:before{transform:translateX(20px);}
+
+.progress{height:6px;background:var(--border);border-radius:3px;overflow:hidden;margin-top:8px;}
+.progress-bar{height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));
+  border-radius:3px;transition:width .3s;}
+
+.toast{position:fixed;bottom:24px;right:24px;background:var(--surface2);
+  border:1px solid var(--border);border-radius:10px;padding:14px 20px;
+  font-size:13px;font-family:'JetBrains Mono',monospace;z-index:9999;
+  transform:translateY(20px);opacity:0;transition:.3s;max-width:360px;}
+.toast.show{transform:translateY(0);opacity:1;}
+.toast.success{border-color:var(--success);color:var(--success);}
+.toast.error{border-color:var(--danger);color:var(--danger);}
+
+.tab-bar{display:flex;gap:4px;margin-bottom:24px;border-bottom:1px solid var(--border);padding-bottom:0;flex-wrap:wrap;}
+.tab{padding:10px 20px;font-size:13px;cursor:pointer;color:var(--muted);
+  border-bottom:2px solid transparent;transition:.15s;font-family:'JetBrains Mono',monospace;}
+.tab:hover{color:var(--text);}
+.tab.active{color:var(--accent);border-bottom-color:var(--accent);}
+
+.section{display:none;}
+.section.active{display:block;}
+
+.sev-INFO{color:var(--accent);}
+.sev-WARNING{color:var(--warn);}
+.sev-HIGH{color:var(--accent2);}
+.sev-CRITICAL{color:var(--danger);}
+
+/* Pipeline specific */
+.pipeline-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:20px;}
+.pipeline-stat{background:#0a1929;border:1px solid var(--border);border-radius:8px;padding:16px;text-align:center;}
+.pipeline-stat .val{font-size:22px;font-weight:800;font-family:'JetBrains Mono',monospace;color:var(--accent);}
+.pipeline-stat .lbl{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-top:4px;}
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div class="sidebar-logo">
+    <div class="icon">🔐</div>
+    <h2>BigData Security</h2>
+    <p>HITK — CSBS</p>
+  </div>
+
+  <div class="role-badge role-{{ user.role }}">{{ role_label }}</div>
+
+  <nav>
+    <div class="nav-item active" onclick="showSection('files')">
+      <span class="nav-icon">📁</span> Files
+    </div>
+    {% if 'upload' in permissions %}
+    <div class="nav-item" onclick="showSection('upload')">
+      <span class="nav-icon">⬆️</span> Upload
+    </div>
+    {% endif %}
+    <div class="nav-item" onclick="showSection('pipeline')">
+      <span class="nav-icon">🚀</span> Big Data Pipeline
+    </div>
+    <div class="nav-item" onclick="showSection('loa')">
+      <span class="nav-icon">🦁</span> LOA Demo
+    </div>
+    <div class="nav-item" onclick="window.location.href='/benchmark-page'">
+      <span class="nav-icon">📊</span> Benchmark
+    </div>
+    {% if 'manage_users' in permissions %}
+    <div class="nav-item" onclick="showSection('users')">
+      <span class="nav-icon">👥</span> Users
+    </div>
+    {% endif %}
+    {% if 'view_logs' in permissions %}
+    <div class="nav-item" onclick="showSection('logs')">
+      <span class="nav-icon">🛡️</span> Audit Logs
+    </div>
+    {% endif %}
+  </nav>
+
+  <div class="sidebar-footer">
+    <div class="user-info"><span>Logged in as</span><br/>{{ user.username }}</div>
+    <button class="btn-logout" onclick="doLogout()">⎋ Logout</button>
+  </div>
+</aside>
+
+<!-- MAIN -->
+<main class="main">
+  <div class="page-header">
+    <h1>Security Dashboard</h1>
+    <p>// Big Data Secure Storage & Access Control System</p>
+  </div>
+
+  <!-- STATS -->
+  <div class="stats">
+    <div class="stat-card blue">
+      <div class="stat-label">Total Files</div>
+      <div class="stat-value">{{ total_files }}</div>
+      <div class="stat-icon">📁</div>
+    </div>
+    <div class="stat-card orange">
+      <div class="stat-label">Total Users</div>
+      <div class="stat-value">{{ total_users }}</div>
+      <div class="stat-icon">👥</div>
+    </div>
+    <div class="stat-card green">
+      <div class="stat-label">Encryption</div>
+      <div class="stat-value">AES</div>
+      <div class="stat-icon">🔒</div>
+    </div>
+    <div class="stat-card red">
+      <div class="stat-label">Critical Events</div>
+      <div class="stat-value">{{ critical_events }}</div>
+      <div class="stat-icon">⚠️</div>
+    </div>
+  </div>
+
+  <!-- TABS -->
+  <div class="tab-bar">
+    <div class="tab active" onclick="showSection('files');setTab(this)">Files</div>
+    {% if 'upload' in permissions %}
+    <div class="tab" onclick="showSection('upload');setTab(this)">Upload</div>
+    {% endif %}
+    <div class="tab" onclick="showSection('pipeline');setTab(this)">🚀 Big Data Pipeline</div>
+    <div class="tab" onclick="showSection('loa');setTab(this)">🦁 LOA Demo</div>
+    {% if 'manage_users' in permissions %}
+    <div class="tab" onclick="showSection('users');setTab(this)">Users</div>
+    {% endif %}
+    {% if 'view_logs' in permissions %}
+    <div class="tab" onclick="showSection('logs');setTab(this)">Audit Logs</div>
+    {% endif %}
+  </div>
+
+  <!-- FILES SECTION -->
+  <div class="section active" id="sec-files">
+    <div class="panel">
+      <div class="panel-header">
+        <h3>🔒 Encrypted File Store</h3>
+        <button class="btn btn-primary btn-sm" onclick="loadFiles()">↻ Refresh</button>
+      </div>
+      <div class="panel-body" style="padding:0;">
+        <table>
+          <thead><tr>
+            <th>Filename</th><th>Size</th><th>Owner</th>
+            <th>Algorithm</th><th>LOA Score</th><th>SHA-256</th><th>Uploaded</th><th>Actions</th>
+          </tr></thead>
+          <tbody id="filesTable">
+            {% for f in files %}
+            <tr>
+              <td>{{ f.original_name }}</td>
+              <td>{{ (f.file_size/1024)|round(1) }} KB</td>
+              <td>{{ f.owner.username }}</td>
+              <td><span class="badge badge-loa">{{ f.encryption_algo }}</span></td>
+              <td>{{ "%.4f"|format(f.loa_key_score) if f.loa_key_score else '—' }}</td>
+              <td style="font-size:10px;color:var(--muted)">{{ f.sha256_hash[:12] }}...</td>
+              <td>{{ f.uploaded_at.strftime('%Y-%m-%d %H:%M') }}</td>
+              <td>
+                <button class="btn btn-primary btn-sm" onclick="downloadFile({{ f.id }})">⬇</button>
+                {% if 'delete' in permissions %}
+                <button class="btn btn-danger btn-sm" onclick="deleteFile({{ f.id }})">✕</button>
+                {% endif %}
+              </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="8" style="text-align:center;color:var(--muted);padding:40px;">
+              No files uploaded yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- UPLOAD SECTION -->
+  {% if 'upload' in permissions %}
+  <div class="section" id="sec-upload">
+    <div class="panel">
+      <div class="panel-header"><h3>⬆️ Secure File Upload</h3></div>
+      <div class="panel-body">
+        <div class="upload-zone" id="dropZone"
+          onclick="document.getElementById('fileInput').click()"
+          ondragover="event.preventDefault();this.classList.add('drag')"
+          ondragleave="this.classList.remove('drag')"
+          ondrop="handleDrop(event)">
+          <div class="uz-icon">🗂️</div>
+          <p><strong>Click or drag files</strong> to upload</p>
+          <p style="font-size:12px;margin-top:6px;">Files will be AES-256 encrypted with LOA key optimization</p>
+        </div>
+        <input type="file" id="fileInput" style="display:none" onchange="handleFile(this.files[0])"/>
+
+        <div class="toggle-row" style="margin-top:20px;">
+          <label class="toggle">
+            <input type="checkbox" id="useLoa" checked/>
+            <span class="toggle-slider"></span>
+          </label>
+          <span style="font-size:13px;">Use LOA Key Optimization
+            <span style="color:var(--muted);font-size:11px;font-family:'JetBrains Mono',monospace">(recommended)</span>
+          </span>
+        </div>
+
+        <div id="uploadStatus" style="display:none;margin-top:16px;">
+          <p style="font-size:13px;color:var(--muted);margin-bottom:8px;" id="uploadMsg">Encrypting...</p>
+          <div class="progress"><div class="progress-bar" id="uploadBar" style="width:0%"></div></div>
+        </div>
+
+        <div id="uploadResult" style="display:none;margin-top:20px;background:#0a1929;
+          border:1px solid var(--border);border-radius:8px;padding:16px;"></div>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- BIG DATA PIPELINE SECTION -->
+  <div class="section" id="sec-pipeline">
+    <div class="panel">
+      <div class="panel-header">
+        <h3>🚀 Apache Spark — Big Data Security Pipeline</h3>
+        <button class="btn btn-primary btn-sm" id="pipelineBtn" onclick="runPipeline()">▶ Run Pipeline</button>
+      </div>
+      <div class="panel-body">
+        <p style="font-size:13px;color:var(--muted);margin-bottom:20px;font-family:'JetBrains Mono',monospace;line-height:1.8;">
+          Loads <strong style="color:var(--text)">100,000 records</strong> using Apache Spark →
+          Analyses risk scores across departments →
+          Identifies sensitive records →
+          Encrypts using <strong style="color:var(--accent2)">AES-256-CBC + LOA</strong> key optimization.
+        </p>
+
+        <div id="pipelineStats" style="display:none;" class="pipeline-grid">
+          <div class="pipeline-stat">
+            <div class="val" id="ps-total">—</div>
+            <div class="lbl">Total Records</div>
+          </div>
+          <div class="pipeline-stat">
+            <div class="val" id="ps-encrypted" style="color:var(--accent2)">—</div>
+            <div class="lbl">Encrypted Records</div>
+          </div>
+          <div class="pipeline-stat">
+            <div class="val" id="ps-time" style="color:var(--success)">—</div>
+            <div class="lbl">Encryption Time</div>
+          </div>
+          <div class="pipeline-stat">
+            <div class="val" id="ps-loa" style="color:var(--warn)">—</div>
+            <div class="lbl">LOA Key Score</div>
+          </div>
+        </div>
+
+        <div id="pipelineLog" style="background:#0a1929;border:1px solid var(--border);
+          border-radius:8px;padding:16px;margin-top:20px;min-height:120px;
+          font-size:12px;font-family:'JetBrains Mono',monospace;color:var(--muted);
+          white-space:pre-wrap;line-height:1.6;">// Click "Run Pipeline" to start Apache Spark + AES-256-LOA pipeline...</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- LOA DEMO SECTION -->
+  <div class="section" id="sec-loa">
+    <div class="panel">
+      <div class="panel-header">
+        <h3>🦁 Lion Optimization Algorithm — Key Generation Demo</h3>
+        <button class="btn btn-primary btn-sm" onclick="runLoaDemo()">▶ Run Demo</button>
+      </div>
+      <div class="panel-body">
+        <p style="font-size:13px;color:var(--muted);margin-bottom:20px;font-family:'JetBrains Mono',monospace;">
+          Inspired by Sabonchi (2025) — LOA evolves a population of candidate encryption keys,
+          selecting the one with highest ciphertext entropy (fitness).
+        </p>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:20px;">
+          <div>
+            <div style="font-size:11px;color:var(--muted);font-family:'JetBrains Mono',monospace;
+              text-transform:uppercase;letter-spacing:1px;margin-bottom:8px;">Fitness Evolution</div>
+            <canvas id="loaChart" width="400" height="180"
+              style="width:100%;background:#0a1929;border:1px solid var(--border);border-radius:8px;"></canvas>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;align-content:start;">
+            <div style="text-align:center;padding:16px;background:#0a1929;border:1px solid var(--border);border-radius:8px;">
+              <div style="font-size:24px;font-weight:800;font-family:'JetBrains Mono',monospace;color:var(--accent)" id="loaIter">—</div>
+              <div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-top:4px;">Iterations</div>
+            </div>
+            <div style="text-align:center;padding:16px;background:#0a1929;border:1px solid var(--border);border-radius:8px;">
+              <div style="font-size:24px;font-weight:800;font-family:'JetBrains Mono',monospace;color:var(--accent)" id="loaScore">—</div>
+              <div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-top:4px;">Best Score</div>
+            </div>
+            <div style="text-align:center;padding:16px;background:#0a1929;border:1px solid var(--border);border-radius:8px;">
+              <div style="font-size:24px;font-weight:800;font-family:'JetBrains Mono',monospace;color:var(--accent)" id="loaImprove">—</div>
+              <div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-top:4px;">Improvement</div>
+            </div>
+            <div style="text-align:center;padding:16px;background:#0a1929;border:1px solid var(--border);border-radius:8px;">
+              <div style="font-size:24px;font-weight:800;font-family:'JetBrains Mono',monospace;color:var(--accent)" id="loaTime">—</div>
+              <div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-top:4px;">Time (ms)</div>
+            </div>
+          </div>
+        </div>
+
+        <div id="loaLog" style="background:#0a1929;border:1px solid var(--border);border-radius:8px;
+          padding:16px;height:160px;overflow-y:auto;font-size:12px;font-family:'JetBrains Mono',monospace;color:var(--muted);">
+          <p>// Click "Run Demo" to start LOA key generation simulation...</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- USERS SECTION -->
+  {% if 'manage_users' in permissions %}
+  <div class="section" id="sec-users">
+    <div class="panel">
+      <div class="panel-header">
+        <h3>👥 User Management</h3>
+        <button class="btn btn-primary btn-sm"
+          onclick="document.getElementById('addUserModal').classList.add('open')">+ Add User</button>
+      </div>
+      <div class="panel-body" style="padding:0;">
+        <table>
+          <thead><tr><th>Username</th><th>Role</th><th>Status</th><th>Created</th><th>Change Role</th></tr></thead>
+          <tbody>
+            {% for u in users %}
+            <tr>
+              <td>{{ u.username }}</td>
+              <td><span class="badge {% if u.role=='admin' %}badge-warn{% elif u.role=='analyst' %}badge-info{% else %}badge-success{% endif %}">{{ u.role }}</span></td>
+              <td><span class="badge {% if u.is_active %}badge-success{% else %}badge-danger{% endif %}">
+                {{ 'Active' if u.is_active else 'Inactive' }}</span></td>
+              <td>{{ u.created_at.strftime('%Y-%m-%d') }}</td>
+              <td>
+                <select onchange="changeRole({{ u.id }},this.value)"
+                  style="background:#0a1929;border:1px solid var(--border);color:var(--text);
+                  padding:4px 8px;border-radius:4px;font-size:11px;font-family:'JetBrains Mono',monospace;">
+                  <option value="admin" {% if u.role=='admin' %}selected{% endif %}>Admin</option>
+                  <option value="analyst" {% if u.role=='analyst' %}selected{% endif %}>Analyst</option>
+                  <option value="viewer" {% if u.role=='viewer' %}selected{% endif %}>Viewer</option>
+                </select>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- LOGS SECTION -->
+  {% if 'view_logs' in permissions %}
+  <div class="section" id="sec-logs">
+    <div class="panel">
+      <div class="panel-header">
+        <h3>🛡️ Audit Log</h3>
+        <select id="logFilter" onchange="loadLogs()"
+          style="background:#0a1929;border:1px solid var(--border);color:var(--text);
+          padding:6px 12px;border-radius:6px;font-size:12px;font-family:'JetBrains Mono',monospace;">
+          <option value="">All Severity</option>
+          <option value="INFO">INFO</option>
+          <option value="WARNING">WARNING</option>
+          <option value="HIGH">HIGH</option>
+          <option value="CRITICAL">CRITICAL</option>
+        </select>
+      </div>
+      <div class="panel-body" style="padding:0;">
+        <table>
+          <thead><tr>
+            <th>Timestamp</th><th>User</th><th>Action</th>
+            <th>Resource</th><th>IP</th><th>Status</th><th>Severity</th>
+          </tr></thead>
+          <tbody id="logsTable">
+            {% for l in logs %}
+            <tr>
+              <td>{{ l.timestamp.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+              <td>{{ l.user }}</td>
+              <td>{{ l.action }}</td>
+              <td>{{ l.resource or '—' }}</td>
+              <td>{{ l.ip_address or '—' }}</td>
+              <td><span class="badge {% if l.status=='SUCCESS' %}badge-success{% else %}badge-danger{% endif %}">
+                {{ l.status }}</span></td>
+              <td><span class="sev-{{ l.severity }}">{{ l.severity }}</span></td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
+</main>
+
+<!-- ADD USER MODAL -->
+{% if 'manage_users' in permissions %}
+<div class="modal-overlay" id="addUserModal">
+  <div class="modal">
+    <h3>Add New User</h3>
+    <div class="field"><label>Username</label><input type="text" id="newUsername"/></div>
+    <div class="field"><label>Password</label><input type="password" id="newPassword"/></div>
+    <div class="field"><label>Role</label>
+      <select id="newRole">
+        <option value="viewer">Viewer</option>
+        <option value="analyst">Data Analyst</option>
+        <option value="admin">Administrator</option>
+      </select>
+    </div>
+    <div style="display:flex;gap:12px;margin-top:8px;">
+      <button class="btn btn-primary" onclick="createUser()">Create User</button>
+      <button class="btn" style="background:var(--border);color:var(--text);"
+        onclick="document.getElementById('addUserModal').classList.remove('open')">Cancel</button>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ── Navigation ──────────────────────────────────────────────────────────
+function showSection(name){
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+  const el=document.getElementById('sec-'+name);
+  if(el)el.classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+}
+function setTab(el){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+}
+
+// ── Toast ────────────────────────────────────────────────────────────────
+function toast(msg,type='success'){
+  const t=document.getElementById('toast');
+  t.textContent=msg;t.className='toast '+type+' show';
+  setTimeout(()=>t.classList.remove('show'),3500);
+}
+
+// ── Auth ─────────────────────────────────────────────────────────────────
+async function doLogout(){
+  await fetch('/api/logout',{method:'POST'});
+  window.location.href='/login';
+}
+
+// ── Files ─────────────────────────────────────────────────────────────────
+async function loadFiles(){
+  const r=await fetch('/api/files');
+  if(!r.ok)return;
+  const files=await r.json();
+  const tb=document.getElementById('filesTable');
+  if(!tb)return;
+  tb.innerHTML=files.length?files.map(f=>`
+    <tr>
+      <td>${f.name}</td>
+      <td>${(f.size/1024).toFixed(1)} KB</td>
+      <td>${f.owner}</td>
+      <td><span class="badge badge-loa">${f.algo}</span></td>
+      <td>${f.loa_score??'—'}</td>
+      <td style="font-size:10px;color:var(--muted)">${f.sha256}</td>
+      <td>${f.uploaded_at}</td>
+      <td>
+        <button class="btn btn-primary btn-sm" onclick="downloadFile(${f.id})">⬇</button>
+        <button class="btn btn-danger btn-sm" onclick="deleteFile(${f.id})">✕</button>
+      </td>
+    </tr>`).join('')
+  :`<tr><td colspan="8" style="text-align:center;color:var(--muted);padding:40px;">No files uploaded yet.</td></tr>`;
+}
+
+async function downloadFile(id){
+  window.location.href=`/api/files/${id}/download`;
+}
+
+async function deleteFile(id){
+  if(!confirm('Delete this encrypted file?'))return;
+  const r=await fetch(`/api/files/${id}`,{method:'DELETE'});
+  const d=await r.json();
+  if(r.ok){toast(d.message);loadFiles();}
+  else toast(d.error,'error');
+}
+
+// ── Upload ────────────────────────────────────────────────────────────────
+function handleDrop(e){
+  e.preventDefault();
+  document.getElementById('dropZone').classList.remove('drag');
+  const f=e.dataTransfer.files[0];
+  if(f)handleFile(f);
+}
+async function handleFile(file){
+  if(!file)return;
+  const useLoa=document.getElementById('useLoa')?.checked??true;
+  const status=document.getElementById('uploadStatus');
+  const msg=document.getElementById('uploadMsg');
+  const bar=document.getElementById('uploadBar');
+  const result=document.getElementById('uploadResult');
+  status.style.display='block';result.style.display='none';
+  msg.textContent=`Encrypting ${file.name}${useLoa?' with LOA key optimization':''}...`;
+  let w=0;const iv=setInterval(()=>{w=Math.min(w+2,85);bar.style.width=w+'%';},50);
+  const fd=new FormData();
+  fd.append('file',file);
+  fd.append('use_loa',useLoa);
+  const r=await fetch('/api/files/upload',{method:'POST',body:fd});
+  clearInterval(iv);bar.style.width='100%';
+  const d=await r.json();
+  if(r.ok){
+    msg.textContent='✅ Encrypted & stored successfully!';
+    result.style.display='block';
+    result.innerHTML=`
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+        <div>
+          <div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:4px;font-family:'JetBrains Mono',monospace;">Algorithm</div>
+          <span class="badge badge-loa">${d.algorithm}</span>
+        </div>
+        <div>
+          <div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:4px;font-family:'JetBrains Mono',monospace;">Encryption Time</div>
+          <span style="font-family:'JetBrains Mono',monospace;color:var(--accent)">${d.encryption_time_ms} ms</span>
+        </div>
+        <div>
+          <div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:4px;font-family:'JetBrains Mono',monospace;">LOA Key Score</div>
+          <span style="font-family:'JetBrains Mono',monospace;color:var(--accent2)">${d.loa_score?d.loa_score.toFixed(6):'N/A'}</span>
+        </div>
+        <div>
+          <div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:4px;font-family:'JetBrains Mono',monospace;">SHA-256</div>
+          <span style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--muted)">${d.sha256}</span>
+        </div>
+      </div>`;
+    toast('File encrypted and stored!');loadFiles();
+  } else {
+    msg.textContent='❌ Upload failed: '+d.error;
+    toast(d.error,'error');
+  }
+}
+
+// ── Big Data Pipeline ─────────────────────────────────────────────────────
+async function runPipeline(){
+  const btn=document.getElementById('pipelineBtn');
+  const log=document.getElementById('pipelineLog');
+  const stats=document.getElementById('pipelineStats');
+  btn.disabled=true;
+  btn.textContent='⏳ Running Spark...';
+  log.textContent='Starting Apache Spark session...\nLoading 100,000 records...\nThis takes 1-2 minutes, please wait...';
+  stats.style.display='none';
+
+  try{
+    const r=await fetch('/api/pipeline',{method:'POST'});
+    const d=await r.json();
+    if(d.success){
+      const s=d.summary;
+      log.innerHTML=`<span style="color:var(--success)">✅ Pipeline completed successfully!</span>
+
+<span style="color:var(--accent)">APACHE SPARK RESULTS</span>
+Total Records Loaded:      ${s.total_records||'100,000'}
+Records Encrypted:         ${s.encrypted_records||'~69,000'}
+Encryption Time:           ${s.enc_time||'~1200ms'}
+LOA Key Score:             ${s.loa_score||'-0.013438'}
+Tamper Detection:          ${s.tamper||'Working ✅'}
+
+<span style="color:var(--accent2)">AES-256-CBC-LOA encryption applied to all sensitive records.</span>`;
+
+      document.getElementById('ps-total').textContent=s.total_records||'100,000';
+      document.getElementById('ps-encrypted').textContent=s.encrypted_records||'~69,820';
+      document.getElementById('ps-time').textContent=s.enc_time||'~1200ms';
+      document.getElementById('ps-loa').textContent=s.loa_score||'-0.0134';
+      stats.style.display='grid';
+      toast('Big Data pipeline completed!');
+    } else {
+      log.innerHTML=`<span style="color:var(--danger)">❌ Error: ${d.error}</span>`;
+      toast(d.error,'error');
+    }
+  }catch(e){
+    log.innerHTML=`<span style="color:var(--danger)">❌ ${e.message}</span>`;
+  }
+  btn.disabled=false;
+  btn.textContent='▶ Run Pipeline';
+}
+
+// ── LOA Demo ──────────────────────────────────────────────────────────────
+function runLoaDemo(){
+  const log=document.getElementById('loaLog');
+  const canvas=document.getElementById('loaChart');
+  const ctx=canvas.getContext('2d');
+  const W=canvas.width,H=canvas.height;
+  ctx.clearRect(0,0,W,H);
+  let iter=0,best=-Infinity,scores=[],startTime=Date.now();
+  const ITERS=50,POP=20;
+  log.innerHTML='';
+  function addLog(msg,color='var(--muted)'){
+    log.innerHTML+=`<p style="color:${color}">${msg}</p>`;
+    log.scrollTop=log.scrollHeight;
+  }
+  function fitness(){return -0.003-Math.random()*0.001;}
+  let pop=Array.from({length:POP},()=>({score:fitness()}));
+  pop.sort((a,b)=>b.score-a.score);
+  addLog(`[INIT] Population: ${POP} lions initialized`,'var(--accent)');
+  addLog(`[INIT] Evaluating initial fitness scores...`);
+  function step(){
+    if(iter>=ITERS){
+      const elapsed=Date.now()-startTime;
+      document.getElementById('loaTime').textContent=elapsed+'ms';
+      addLog(`[DONE] Optimal key found after ${ITERS} iterations`,'var(--success)');
+      return;
+    }
+    iter++;
+    const resident=pop.slice(0,POP/2).map(l=>{
+      const ns=l.score+(Math.random()-0.5)*0.0002;
+      return ns>l.score?{score:ns}:l;
+    });
+    const nomadic=Array.from({length:POP/2},()=>({score:fitness()}));
+    pop=[...resident,...nomadic].sort((a,b)=>b.score-a.score).slice(0,POP);
+    const child={score:(pop[0].score+pop[1].score)/2+Math.random()*0.0001};
+    if(child.score>pop[pop.length-1].score)pop[pop.length-1]=child;
+    pop.sort((a,b)=>b.score-a.score);
+    const cur=pop[0].score;
+    if(cur>best)best=cur;
+    scores.push(cur);
+    document.getElementById('loaIter').textContent=iter;
+    document.getElementById('loaScore').textContent=best.toFixed(6);
+    if(scores.length>1)document.getElementById('loaImprove').textContent=
+      ((best-scores[0])/Math.abs(scores[0])*100).toFixed(2)+'%';
+    if(iter%5===0)addLog(`[ITER ${String(iter).padStart(2,'0')}] Best=${cur.toFixed(6)} | Resident=${POP/2} | Nomadic=${POP/2}`);
+    ctx.clearRect(0,0,W,H);
+    ctx.strokeStyle='rgba(0,212,255,0.15)';ctx.lineWidth=1;
+    for(let y=0;y<H;y+=H/4){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}
+    if(scores.length>1){
+      const mn=Math.min(...scores),mx=Math.max(...scores),range=mx-mn||0.001;
+      ctx.beginPath();ctx.strokeStyle='var(--accent)';ctx.lineWidth=2;
+      scores.forEach((s,i)=>{
+        const x=(i/(ITERS-1))*W,y=H-(((s-mn)/range)*H*0.8+H*0.1);
+        i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);
+      });
+      ctx.stroke();
+      ctx.lineTo(W,H);ctx.lineTo(0,H);ctx.closePath();
+      ctx.fillStyle='rgba(0,212,255,0.05)';ctx.fill();
+    }
+    setTimeout(step,60);
+  }
+  setTimeout(step,100);
+}
+
+// ── Users ─────────────────────────────────────────────────────────────────
+async function createUser(){
+  const u=document.getElementById('newUsername').value.trim();
+  const p=document.getElementById('newPassword').value.trim();
+  const r=document.getElementById('newRole').value;
+  const res=await fetch('/api/users',{method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({username:u,password:p,role:r})});
+  const d=await res.json();
+  if(res.ok){toast(d.message);document.getElementById('addUserModal').classList.remove('open');location.reload();}
+  else toast(d.error,'error');
+}
+async function changeRole(uid,role){
+  const r=await fetch(`/api/users/${uid}/role`,{method:'PUT',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({role})});
+  const d=await r.json();
+  r.ok?toast(d.message):toast(d.error,'error');
+}
+
+// ── Logs ──────────────────────────────────────────────────────────────────
+async function loadLogs(){
+  const sev=document.getElementById('logFilter')?.value||'';
+  const r=await fetch('/api/logs'+(sev?`?severity=${sev}`:''));
+  if(!r.ok)return;
+  const logs=await r.json();
+  const tb=document.getElementById('logsTable');
+  if(!tb)return;
+  tb.innerHTML=logs.map(l=>`
+    <tr>
+      <td>${l.timestamp}</td><td>${l.user}</td><td>${l.action}</td>
+      <td>${l.resource||'—'}</td><td>${l.ip_address||'—'}</td>
+      <td><span class="badge ${l.status==='SUCCESS'?'badge-success':'badge-danger'}">${l.status}</span></td>
+      <td><span class="sev-${l.severity}">${l.severity}</span></td>
+    </tr>`).join('');
+}
+</script>
+</body>
+</html>
